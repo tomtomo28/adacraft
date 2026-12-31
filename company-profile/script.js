@@ -31,6 +31,25 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); }
 });
 
+// Animasi muncul saat digulir. Tanpa JavaScript atau bila pengguna meminta gerak dikurangi, semua langsung tampil.
+if (!calm.matches) {
+  const groups = ['.videos .head > *', '.vgrid', '#fasilitas .head > *', '.gallery a', '.statement', '.prose p', '.facts div',
+    '.vision > div > *:not(ul)', '.vision li', '.adv h2', '.acc details', '.dest h2, .dest li', '.contact h2, .sentence, form .btn', 'address > div'];
+  const seen = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+      e.target.style.transitionDelay = `${Math.min(i, 5) * 90}ms`;
+      e.target.classList.add('shown');
+      seen.unobserve(e.target);
+      setTimeout(() => { e.target.classList.remove('reveal', 'shown'); e.target.style.transitionDelay = ''; }, 2200);
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+  groups.forEach((g) => $$(g).forEach((el) => {
+    if (el.getBoundingClientRect().top < innerHeight) return; // sudah terlihat: jangan disembunyikan
+    el.classList.add('reveal');
+    seen.observe(el);
+  }));
+}
+
 // Keunggulan: foto berganti sesuai butir yang dibuka
 const stage = $('.stage');
 $$('.acc details').forEach((d) => d.addEventListener('toggle', () => {
