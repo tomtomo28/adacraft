@@ -1,24 +1,134 @@
-// Video baru dimuat dari TikTok setelah diklik. Tanpa JavaScript, tautan membuka TikTok.
-const dialog = document.getElementById('player');
-const frame = dialog.querySelector('.frame');
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+document.documentElement.classList.add('js');
 
-document.querySelectorAll('[data-video]').forEach((link) => {
-  link.addEventListener('click', (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || !dialog.showModal) return;
-    event.preventDefault();
-    const title = link.querySelector('.vtitle').textContent;
-    const iframe = document.createElement('iframe');
-    iframe.src = `https://www.tiktok.com/player/v1/${link.dataset.video}?autoplay=1&rel=0`;
-    iframe.title = title;
-    iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-    iframe.allowFullscreen = true;
-    frame.replaceChildren(iframe);
-    document.getElementById('ptitle').textContent = title;
-    document.getElementById('plink').href = link.href;
-    dialog.showModal();
-  });
+// Kepala halaman: bening di atas langit, putih tembus pandang setelahnya
+const top_ = $('.top');
+const nav = $('#nav');
+const links = $$('a', nav);
+const sections = links.map((a) => $(a.hash));
+let queued = false;
+function onScroll() {
+  queued = false;
+  top_.classList.toggle('solid', scrollY > 40);
+  let now = -1;
+  sections.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.4) now = i; });
+  links.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
+onScroll();
+
+const menu = $('.menu');
+const setMenu = (open) => {
+  nav.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', open);
+  menu.textContent = open ? 'Tutup' : 'Menu';
+};
+menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+document.addEventListener('click', (e) => { if (!menu.contains(e.target)) setMenu(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); }
 });
 
-document.getElementById('pclose').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-dialog.addEventListener('close', () => frame.replaceChildren()); // hentikan video
+// Keunggulan: foto berganti sesuai butir yang dibuka
+const stage = $('.stage');
+$$('.acc details').forEach((d) => d.addEventListener('toggle', () => {
+  if (!d.open || stage.lastElementChild.getAttribute('src') === d.dataset.photo) return;
+  const img = new Image();
+  img.alt = '';
+  img.className = 'in';
+  img.src = d.dataset.photo;
+  stage.append(img);
+  while (stage.children.length > 2) stage.firstElementChild.remove();
+}));
+
+// Negara tujuan: nama yang disorot mengganti foto latar
+const countries = $$('.dest button');
+const views = $$('.photos img');
+const pick = (n) => {
+  countries.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+  views.forEach((v, i) => v.classList.toggle('on', i === n));
+};
+countries.forEach((b, i) => {
+  b.addEventListener('click', () => pick(i));
+  b.addEventListener('focus', () => pick(i));
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); });
+});
+// Muat keempat foto begitu bagian ini mendekat, supaya pergantiannya mulus
+new IntersectionObserver((entries, io) => {
+  if (entries.some((e) => e.isIntersecting)) { views.forEach((v) => { v.loading = 'eager'; }); io.disconnect(); }
+}, { rootMargin: '600px' }).observe($('.dest'));
+
+// Galeri
+const photos = $$('.gallery a');
+const box = $('#lightbox');
+let current = 0;
+function show(n) {
+  current = (n + photos.length) % photos.length;
+  const { alt } = $('img', photos[current]);
+  $('img', box).src = photos[current].href;
+  $('img', box).alt = alt;
+  $('p', box).textContent = alt;
+}
+const plain = (e) => !(e.ctrlKey || e.metaKey || e.shiftKey);
+photos.forEach((p, i) => p.addEventListener('click', (e) => {
+  if (!plain(e)) return;
+  e.preventDefault();
+  show(i);
+  box.showModal();
+}));
+$$('[data-step]', box).forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.step))));
+box.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') show(current - 1);
+  if (e.key === 'ArrowRight') show(current + 1);
+});
+
+// Deretan video
+const rail = $('.vgrid');
+const arrows = $$('.arrows button');
+$('.arrows').hidden = false;
+const sync = () => {
+  arrows[0].disabled = rail.scrollLeft < 4;
+  arrows[1].disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 4;
+};
+arrows.forEach((b) => b.addEventListener('click', () => {
+  const step = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
+  const count = Math.max(1, Math.floor(rail.clientWidth / step) - 1);
+  rail.scrollBy({ left: step * count * b.dataset.dir, behavior: calm.matches ? 'auto' : 'smooth' });
+}));
+rail.addEventListener('scroll', sync, { passive: true });
+addEventListener('resize', sync);
+sync();
+
+// Video baru dimuat dari TikTok setelah diklik. Tanpa JavaScript, tautan membuka TikTok.
+const player = $('#player');
+const frame = $('.frame', player);
+$$('[data-video]').forEach((link) => link.addEventListener('click', (e) => {
+  if (!plain(e)) return;
+  e.preventDefault();
+  const title = $('.vtitle', link).textContent;
+  const iframe = document.createElement('iframe');
+  iframe.src = `https://www.tiktok.com/player/v1/${link.dataset.video}?autoplay=1&rel=0`;
+  iframe.title = title;
+  iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  iframe.allowFullscreen = true;
+  frame.replaceChildren(iframe);
+  $('#ptitle').textContent = title;
+  $('#plink').href = link.href;
+  player.showModal();
+}));
+player.addEventListener('close', () => frame.replaceChildren()); // hentikan video
+[box, player].forEach((d) => {
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  $('[data-close]', d).addEventListener('click', () => d.close());
+});
+
+// Kalimat pertanyaan dibuka sebagai pesan WhatsApp. Data tidak disimpan di situs ini.
+const form = $('form');
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const d = new FormData(form);
+  const pesan = `Halo, saya ${d.get('nama').trim()}, ${d.get('peran')}. Saya ingin bertanya tentang ${d.get('hal')} untuk ${d.get('negara')}.`;
+  window.open(`${form.action}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+});
