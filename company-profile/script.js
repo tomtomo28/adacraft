@@ -86,7 +86,7 @@ box.addEventListener('keydown', (e) => {
 
 // Deretan video
 const rail = $('.vgrid');
-const arrows = $$('.arrows button');
+const arrows = $$('.arrows [data-dir]');
 $('.arrows').hidden = false;
 const sync = () => {
   arrows[0].disabled = rail.scrollLeft < 4;
@@ -117,12 +117,77 @@ $$('[data-video]').forEach((link) => link.addEventListener('click', (e) => {
   $('#ptitle').textContent = title;
   $('#plink').href = link.href;
   player.showModal();
+  refresh();
 }));
-player.addEventListener('close', () => frame.replaceChildren()); // hentikan video
+player.addEventListener('close', () => { frame.replaceChildren(); refresh(); }); // hentikan video
 [box, player].forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   $('[data-close]', d).addEventListener('click', () => d.close());
 });
+
+// Putar otomatis tanpa suara, satu video setiap kali, hanya saat bagian video terlihat.
+// Sampul baru diganti setelah TikTok melaporkan videonya benar-benar berputar.
+const cards = $$('.vgrid .video');
+const toggle = $('.autoplay');
+let auto = !calm.matches && !navigator.connection?.saveData;
+let onScreen = false;
+let active = -1;
+let live = null;
+let watchdog = 0;
+let misses = 0;
+function stopLive() {
+  clearTimeout(watchdog);
+  live?.remove();
+  live = null;
+}
+function playCard(i) {
+  stopLive();
+  active = i;
+  live = document.createElement('iframe');
+  live.className = 'live';
+  live.tabIndex = -1;
+  live.setAttribute('aria-hidden', 'true');
+  live.allow = 'autoplay; encrypted-media';
+  live.src = `https://www.tiktok.com/player/v1/${cards[i].dataset.video}?autoplay=1&muted=1&controls=0&description=0&music_info=0&rel=0`;
+  $('.cover', cards[i]).append(live);
+  watchdog = setTimeout(() => { misses += 1; next(); }, 12000);
+}
+function fits(card) {
+  const r = card.getBoundingClientRect();
+  return r.left >= -8 && r.right <= innerWidth + 8;
+}
+function next() {
+  stopLive();
+  if (misses >= 2) return; // TikTok sedang tidak mengizinkan pemutaran: biarkan sampul
+  active = (active + 1) % cards.length;
+  const li = cards[active].parentElement;
+  if (!fits(li)) rail.scrollTo({ left: li.offsetLeft - rail.children[0].offsetLeft, behavior: 'smooth' });
+  refresh(true);
+}
+function refresh(keep) {
+  toggle.textContent = auto ? 'Hentikan putar otomatis' : 'Putar otomatis';
+  if (!auto || !onScreen || player.open || document.hidden) { stopLive(); return; }
+  if (live || misses >= 2) return;
+  if (!keep && (active < 0 || !fits(cards[active]))) active = Math.max(0, cards.findIndex(fits));
+  playCard(active);
+}
+addEventListener('message', (e) => {
+  if (!live || e.origin !== 'https://www.tiktok.com' || e.source !== live.contentWindow) return;
+  let d = e.data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return; } }
+  if (d?.type === 'onPlayerError' || d?.type === 'onError') { misses = 2; stopLive(); return; }
+  if (d?.type !== 'onStateChange') return;
+  if (d.value === 1) { clearTimeout(watchdog); misses = 0; live.classList.add('on'); }
+  if (d.value === 0) next();
+});
+toggle.addEventListener('click', () => { auto = !auto; misses = 0; refresh(); });
+document.addEventListener('visibilitychange', () => refresh());
+let settle = 0;
+rail.addEventListener('scroll', () => {
+  clearTimeout(settle);
+  settle = setTimeout(() => { if (live && !fits(cards[active])) { stopLive(); refresh(); } }, 400);
+}, { passive: true });
+new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; refresh(); }, { threshold: 0.35 }).observe(rail);
 
 // Kalimat pertanyaan dibuka sebagai pesan WhatsApp. Data tidak disimpan di situs ini.
 const form = $('form');
