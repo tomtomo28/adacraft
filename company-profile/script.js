@@ -216,3 +216,127 @@ form.addEventListener('submit', (e) => {
   const pesan = `Halo, saya ${d.get('nama').trim()}, ${d.get('peran')}. Saya ingin bertanya tentang ${d.get('hal')} untuk ${d.get('negara')}.`;
   window.open(`${form.action}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
 });
+
+// Kembang api tahun baru. Ketuk langit untuk menyalakan sendiri.
+if (document.documentElement.classList.contains('tahunbaru')) {
+  const hero = $('.hero');
+  const canvas = $('.kembangapi');
+  const stop = $('.henti');
+  const ctx = canvas.getContext('2d');
+  const colors = ['#ffb340', '#ffe2a3', '#ffffff', '#7fb8ff', '#ff6b57'];
+  const any = (a, b) => a + Math.random() * (b - a);
+  let W = 0;
+  let H = 0;
+  let sky = 0;
+  let rockets = [];
+  let sparks = [];
+  let glows = [];
+  let wait = 500;
+  let last = 0;
+  let frameId = 0;
+  let on = !calm.matches;
+  let visible = true;
+  function size() {
+    const scale = Math.min(devicePixelRatio || 1, 1.5);
+    W = hero.clientWidth;
+    H = hero.clientHeight;
+    sky = Math.min(H * 0.5, 460);
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+  function burst(x, y) {
+    if (sparks.length > 900) return;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const count = W < 700 ? 70 : 120;
+    glows.push({ x, y, color, life: 0 }); // cahaya letusan menerangi langit dan gedung
+    const power = any(0.75, 1.15) * Math.min(W, 1100) / 1100 + 0.35;
+    const ring = Math.random() < 0.3;
+    for (let i = 0; i < count; i += 1) {
+      const a = (i / count) * Math.PI * 2 + any(-0.05, 0.05);
+      const v = (ring ? 190 : 215 * Math.sqrt(Math.random())) * power;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: any(1.3, 2.2), color: i % 6 ? color : '#ffffff' });
+    }
+  }
+  function launch(x, y) {
+    if (x === undefined) {
+      const button = $('.btn', hero).getBoundingClientRect().bottom - hero.getBoundingClientRect().top;
+      if (W >= 700) { x = any(W * 0.52, W * 0.94); y = any(sky * 0.22, sky * 0.8); }
+      else if (Math.random() < 0.7) { x = any(W * 0.15, W * 0.85); y = any(button + 95, button + 170); } // langit di atas gedung
+      else { x = any(W * 0.72, W * 0.92); y = any(150, 200); } // di samping angka 2027
+    }
+    rockets.push({ x: x + any(-40, 40), y: Math.min(H, y + 380), tx: x, ty: y });
+  }
+  function step(now) {
+    const dt = Math.min((now - last) / 1000, 0.04);
+    last = now;
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    glows = glows.filter((g) => {
+      g.life += dt;
+      const left = 1 - g.life / 0.9;
+      if (left <= 0) return false;
+      const radius = Math.min(W, 900) * 0.5;
+      const light = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, radius);
+      light.addColorStop(0, g.color);
+      light.addColorStop(1, 'transparent');
+      ctx.globalAlpha = 0.24 * left * Math.min(1, g.life * 12);
+      ctx.fillStyle = light;
+      ctx.fillRect(g.x - radius, g.y - radius, radius * 2, radius * 2);
+      return true;
+    });
+    wait -= dt * 1000;
+    if (wait < 0) {
+      launch();
+      if (Math.random() < 0.45) launch();
+      wait = any(550, 1200);
+    }
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffe2a3';
+    rockets = rockets.filter((r) => {
+      const k = 1 - Math.exp(-dt * 3.4);
+      r.x += (r.tx - r.x) * k;
+      r.y += (r.ty - r.y) * k;
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - (r.tx - r.x) * 0.12, r.y + 6 + (r.y - r.ty) * 0.16); ctx.stroke();
+      if (r.y - r.ty > 9) return true;
+      burst(r.x, r.y);
+      return false;
+    });
+    const drag = Math.exp(-dt * 1.7);
+    sparks = sparks.filter((s) => {
+      s.life += dt;
+      s.vx *= drag;
+      s.vy = s.vy * drag + 62 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      const left = 1 - s.life / s.max;
+      if (left <= 0) return false;
+      ctx.globalAlpha = Math.min(1, left * 1.6);
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 0.9 + left * 1.8;
+      ctx.beginPath(); ctx.moveTo(s.x - s.vx * 0.13, s.y - s.vy * 0.13); ctx.lineTo(s.x, s.y); ctx.stroke();
+      return true;
+    });
+    frameId = requestAnimationFrame(step);
+  }
+  function sync() {
+    const run = on && visible && !document.hidden;
+    stop.textContent = on ? 'Hentikan kembang api' : 'Nyalakan kembang api';
+    if (run && !frameId) { last = performance.now(); frameId = requestAnimationFrame(step); }
+    if (!run && frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+    if (!on) { ctx.clearRect(0, 0, W, H); rockets = []; sparks = []; glows = []; }
+  }
+  size();
+  addEventListener('resize', () => { if (hero.clientWidth !== W || hero.clientHeight !== H) size(); });
+  stop.addEventListener('click', () => { on = !on; sync(); });
+  hero.addEventListener('click', (e) => {
+    if (!on || e.target.closest('a, button')) return;
+    const r = hero.getBoundingClientRect();
+    launch(e.clientX - r.left, e.clientY - r.top);
+  });
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(hero);
+  sync();
+}
