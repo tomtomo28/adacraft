@@ -62,22 +62,8 @@ $$('.acc details').forEach((d) => d.addEventListener('toggle', () => {
   while (stage.children.length > 2) stage.firstElementChild.remove();
 }));
 
-// Negara tujuan: nama yang disorot mengganti foto latar
-const countries = $$('.dest button');
-const views = $$('.photos img');
-const pick = (n) => {
-  countries.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
-  views.forEach((v, i) => v.classList.toggle('on', i === n));
-};
-countries.forEach((b, i) => {
-  b.addEventListener('click', () => pick(i));
-  b.addEventListener('focus', () => pick(i));
-  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); });
-});
-// Muat keempat foto begitu bagian ini mendekat, supaya pergantiannya mulus
-new IntersectionObserver((entries, io) => {
-  if (entries.some((e) => e.isIntersecting)) { views.forEach((v) => { v.loading = 'eager'; }); io.disconnect(); }
-}, { rootMargin: '600px' }).observe($('.dest'));
+// Negara tujuan: tautan mengisi pilihan negara pada kalimat pertanyaan
+$$('[data-negara]').forEach((a) => a.addEventListener('click', () => { $('[name=negara]').value = a.dataset.negara; }));
 
 // Galeri
 const photos = $$('.gallery a');
