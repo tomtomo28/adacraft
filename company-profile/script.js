@@ -221,12 +221,22 @@ syarat.addEventListener('submit', (e) => {
   window.open(`${syarat.action}?text=${encodeURIComponent(bagian.join('\n\n'))}`, '_blank', 'noopener');
 });
 
-// Status jam layanan menurut waktu Jakarta
-const bagianWaktu = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map((b) => [b.type, b.value]));
+// Status jam layanan menurut waktu Jakarta.
+// Hari libur nasional menurut SKB 3 Menteri. Tambahkan daftar tahun berikutnya setelah SKB terbit;
+// untuk tahun yang belum ada daftarnya, status tidak ditampilkan. Cuti bersama dihitung sebagai hari kerja biasa.
+const hariLibur = {
+  2026: ['12-25'],
+  2027: ['01-01', '01-05', '02-06', '03-08', '03-10', '03-11', '03-26', '03-28', '05-01', '05-06', '05-17', '05-20', '06-01', '06-06', '08-15', '08-17', '12-25', '12-26'],
+};
+const bagianWaktu = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map((b) => [b.type, b.value]));
 const tutupJam = { Sun: 0, Sat: 12 }[bagianWaktu.weekday] ?? 17;
-const sedangBuka = Number(bagianWaktu.hour) >= 9 && Number(bagianWaktu.hour) < tutupJam;
-$('.status').textContent = sedangBuka ? 'Sekarang jam layanan' : 'Sekarang di luar jam layanan';
-$('.status').classList.toggle('buka', sedangBuka);
+const liburTahunIni = hariLibur[bagianWaktu.year];
+const sedangLibur = Boolean(liburTahunIni?.includes(`${bagianWaktu.month}-${bagianWaktu.day}`));
+const sedangBuka = !sedangLibur && Number(bagianWaktu.hour) >= 9 && Number(bagianWaktu.hour) < tutupJam;
+if (liburTahunIni) {
+  $('.status').textContent = sedangLibur ? 'Hari ini libur nasional, kantor tutup' : sedangBuka ? 'Sekarang jam layanan' : 'Sekarang di luar jam layanan';
+  $('.status').classList.toggle('buka', sedangBuka);
+} else $('.status').remove();
 
 // Asisten KTM: menjawab pertanyaan umum dari daftar jawaban di bawah ini, tanpa mengirim data ke mana pun.
 // Kata kunci cukup awal katanya, misalnya "daftar" juga cocok dengan "mendaftar" dan "pendaftaran".
