@@ -195,12 +195,104 @@ rail.addEventListener('scroll', () => {
 new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; refresh(); }, { threshold: 0.35 }).observe(rail);
 
 // Kalimat pertanyaan dibuka sebagai pesan WhatsApp. Data tidak disimpan di situs ini.
-const form = $('form');
+const form = $('.contact form');
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   const d = new FormData(form);
   const pesan = `Halo, saya ${d.get('nama').trim()}, ${d.get('peran')}. Saya ingin bertanya tentang ${d.get('hal')} untuk ${d.get('negara')}.`;
   window.open(`${form.action}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+});
+
+// Asisten KTM: menjawab pertanyaan umum dari daftar jawaban di bawah ini, tanpa mengirim data ke mana pun.
+// Kata kunci cukup awal katanya, misalnya "daftar" juga cocok dengan "mendaftar" dan "pendaftaran".
+const jawaban = [
+  { kunci: ['syarat', 'persyaratan', 'daftar', 'umur', 'usia', 'ijazah', 'lulusan'], bobot: 3, teks: 'Syarat umum: usia 18 sampai 40 tahun, sehat jasmani dan rohani (medical check up), serta menyiapkan KTP, KK, akta kelahiran, ijazah terakhir, SKCK, dan surat izin suami, istri, atau orang tua. Syarat tiap negara bisa berbeda, jadi pastikan ke admin.' },
+  { kunci: ['biaya', 'bayar', 'ongkos', 'potongan', 'modal', 'gratis', 'uang'], bobot: 4, teks: 'Biaya bergantung pada negara dan jenis pekerjaan, jadi saya tidak bisa menyebut angkanya di sini. Minta rinciannya secara tertulis ke admin sebelum membayar apa pun.' },
+  { kunci: ['gaji', 'upah', 'penghasilan', 'lembur'], bobot: 4, teks: 'Gaji mengikuti aturan negara tujuan dan kontrak kerja, dan bisa berubah. Tanyakan angka terbaru ke admin, dan baca kontraknya sebelum tanda tangan.' },
+  { kunci: ['berapa lama', 'lama proses', 'kapan berangkat', 'tahap', 'alur', 'proses', 'langkah', 'cara'], bobot: 2, teks: 'Tahapnya: konseling dan pendaftaran, pemeriksaan kesehatan, pelatihan bahasa dan keterampilan, pengurusan paspor, visa kerja, dan E-PMI, orientasi, lalu berangkat. Lamanya berbeda untuk tiap negara, jadi tanyakan perkiraannya ke admin.' },
+  { kunci: ['dokumen', 'paspor', 'visa', 'surat', 'skck', 'berkas'], bobot: 3, teks: 'Kami membantu pengurusan paspor, visa kerja, pendaftaran E-PMI di SISKOPMI, dan BPJS Ketenagakerjaan. Yang perlu Anda siapkan: KTP, KK, akta kelahiran, ijazah, SKCK, dan surat izin keluarga.' },
+  { kunci: ['latih', 'pelatihan', 'blk', 'belajar', 'kursus', 'bahasa', 'mandarin', 'kantonis', 'inggris', 'praktik'], bobot: 3, teks: 'Calon pekerja belajar bahasa Mandarin, Kantonis, atau Inggris, keterampilan kerja, dan budaya negara tujuan di pusat pelatihan kami. Ada ruang praktik dapur, kamar tidur, dan perawatan.' },
+  { kunci: ['asrama', 'menginap', 'tinggal', 'makan', 'mess'], bobot: 3, teks: 'Ya, kami menyediakan asrama dan makan harian selama pelatihan. Tanyakan ketersediaan tempat ke admin.' },
+  { kunci: ['tipu', 'penipuan', 'palsu', 'calo', 'aman'], bobot: 5, teks: 'Hati-hati terhadap pihak yang mengatasnamakan kami. Kontak resmi kami: WhatsApp +62 813 7700 5211 dan email info@ptktm.id. Jangan membayar kepada perorangan. Kalau ragu, datang langsung ke kantor di Subang.' },
+  { kunci: ['legal', 'izin', 'ijin', 'resmi', 'nib', 'sip3mi', 'terdaftar', 'kemnaker', 'lisensi'], bobot: 3, teks: 'PT Karya Tenaga Mandiri memiliki NIB 1209230133405. Untuk nomor dan bukti izin penempatan (SIP3MI), minta langsung ke admin dan cocokkan dengan data pemerintah.' },
+  { kunci: ['jam', 'buka', 'tutup', 'operasional', 'libur', 'sabtu', 'minggu'], bobot: 3, teks: 'Kantor buka Senin sampai Jumat pukul 09.00 sampai 17.00 WIB, dan Sabtu pukul 09.00 sampai 12.00 WIB. Minggu dan hari libur nasional tutup.' },
+  { kunci: ['alamat', 'lokasi', 'kantor', 'dimana', 'di mana', 'subang', 'datang', 'peta'], bobot: 2, teks: 'Kantor kami di Dusun Betok RT 005 RW 002, Mulyasari, Kecamatan Binong, Subang, Jawa Barat 41253.' },
+  { kunci: ['wa', 'whatsapp', 'kontak', 'admin', 'nomor', 'telepon', 'telpon', 'hubungi', 'email', 'instagram', 'tiktok'], bobot: 2, teks: 'WhatsApp dan telepon: +62 813 7700 5211. Email: info@ptktm.id. Instagram: @karyatenagamandiri. TikTok: @ptktm.id.' },
+  { kunci: ['asuransi', 'bpjs', 'lindung', 'perlindungan'], bobot: 3, teks: 'Pekerja didaftarkan ke BPJS Ketenagakerjaan sebelum berangkat, dan perlindungannya berlaku sebelum, selama, dan setelah bekerja.' },
+  { kunci: ['masalah', 'keluhan', 'kabur', 'majikan', 'lapor', 'sakit', 'pulang'], bobot: 4, teks: 'Kalau Anda sedang bekerja di luar negeri dan ada masalah, segera hubungi admin kami di +62 813 7700 5211. Dalam keadaan darurat, hubungi juga KBRI, KJRI, atau KDEI setempat.' },
+  { kunci: ['kerja sama', 'kerjasama', 'mitra', 'agensi', 'agency'], bobot: 4, teks: 'Kami terbuka untuk kerja sama dengan agensi dan mitra penempatan. Kirim perkenalan ke info@ptktm.id atau hubungi admin lewat WhatsApp.' },
+  { kunci: ['taiwan'], bobot: 2, teks: 'Taiwan adalah negara penempatan utama kami. Calon pekerja belajar bahasa Mandarin sebelum berangkat.' },
+  { kunci: ['hong kong', 'hongkong', 'hk'], bobot: 2, teks: 'Untuk Hong Kong, calon pekerja belajar bahasa Kantonis, dan kontrak kerjanya mengikuti aturan setempat.' },
+  { kunci: ['singapura', 'singapore'], bobot: 2, teks: 'Penempatan ke Singapura dilengkapi asuransi perlindungan dan pembekalan bahasa.' },
+  { kunci: ['malaysia'], bobot: 2, teks: 'Penempatan ke Malaysia menggunakan izin kerja resmi, dengan pendampingan dari kami.' },
+  { kunci: ['negara', 'tujuan', 'luar negeri', 'lowongan', 'job', 'kerja', 'pekerjaan'], bobot: 1, teks: 'Negara tujuan kami: Taiwan, Hong Kong, Singapura, dan Malaysia. Lowongan yang sedang dibuka berubah-ubah, jadi tanyakan ke admin.' },
+  { kunci: ['terima kasih', 'makasih', 'thanks'], bobot: 1, teks: 'Sama-sama. Semoga lancar, dan silakan bertanya lagi kapan saja.' },
+  { kunci: ['halo', 'hai', 'hallo', 'selamat', 'assalamualaikum', 'permisi'], bobot: 0.5, teks: 'Halo. Silakan tanyakan syarat, pelatihan, dokumen, atau negara tujuan.' },
+];
+function cariJawaban(tanya) {
+  const teks = ` ${tanya.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  const kata = teks.trim().split(' ');
+  const cocok = (k) => {
+    if (k.includes(' ')) return teks.includes(` ${k}`);
+    if (k.length <= 3) return kata.includes(k);
+    return kata.some((w) => w.replace(/^(men|mem|meng|me|pen|pem|peng|pe|di|ber|ter)(?=\p{L}{4})/u, '').startsWith(k) || w.startsWith(k));
+  };
+  let hasil = null;
+  let nilai = 0;
+  jawaban.forEach((j) => {
+    const jumlah = j.kunci.filter(cocok).length;
+    if (jumlah && j.bobot + jumlah > nilai) { hasil = j; nilai = j.bobot + jumlah; }
+  });
+  return hasil?.teks;
+}
+const chat = $('#asisten');
+const chatBuka = $('.tanya');
+const chatLog = $('.log', chat);
+const chatForm = $('form', chat);
+const chatInput = $('input', chatForm);
+chatBuka.hidden = false;
+function pesan(siapa, teks) {
+  const p = document.createElement('p');
+  p.className = siapa;
+  p.textContent = teks;
+  chatLog.append(p);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return p;
+}
+function tanyakan(tanya) {
+  pesan('saya', tanya);
+  const balasan = pesan('ktm', 'Mengetik…');
+  setTimeout(() => {
+    const teks = cariJawaban(tanya);
+    balasan.textContent = teks || 'Saya belum punya jawaban untuk pertanyaan itu. Admin kami bisa membantu Anda.';
+    const a = document.createElement('a');
+    a.href = `https://wa.me/6281377005211?text=${encodeURIComponent(`Halo, saya ingin bertanya: ${tanya}`)}`;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = teks ? 'Tanya lebih lanjut ke admin' : 'Kirim pertanyaan ini ke admin';
+    balasan.append(a);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }, calm.matches ? 0 : 450);
+}
+function setChat(buka) {
+  chat.hidden = !buka;
+  chatBuka.hidden = buka;
+  chatBuka.setAttribute('aria-expanded', buka);
+  if (buka) {
+    if (!chatLog.children.length) pesan('ktm', 'Halo, saya asisten PT Karya Tenaga Mandiri. Apa yang ingin Anda ketahui?');
+    if (matchMedia('(hover: hover)').matches) chatInput.focus(); else $('[data-tutup]', chat).focus();
+  } else chatBuka.focus();
+}
+chatBuka.addEventListener('click', () => setChat(true));
+$('[data-tutup]', chat).addEventListener('click', () => setChat(false));
+chat.addEventListener('keydown', (e) => { if (e.key === 'Escape') setChat(false); });
+$$('.contoh button', chat).forEach((b) => b.addEventListener('click', () => tanyakan(b.textContent)));
+chatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const tanya = chatInput.value.trim();
+  if (!tanya) return;
+  chatInput.value = '';
+  tanyakan(tanya);
 });
 
 // Kembang api tahun baru. Ketuk langit untuk menyalakan sendiri.

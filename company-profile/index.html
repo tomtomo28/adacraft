@@ -12,7 +12,7 @@ if (Date.now() < Date.parse('2027-01-11T00:00:00+07:00')) document.documentEleme
 </script>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="assets/gantari.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=539980e6">
+<link rel="stylesheet" href="style.css?v=d0813376">
 </head>
 <body>
 <a class="skip" href="#isi">Langsung ke isi</a>
@@ -190,6 +190,14 @@ if (Date.now() < Date.parse('2027-01-11T00:00:00+07:00')) document.documentEleme
   </section>
 </main>
 
+<button class="tanya" type="button" aria-expanded="false" aria-controls="asisten" hidden><svg class="mark" viewBox="0 0 10.9362 11.071" aria-hidden="true"><path d="M0.0400967 3.81235c0,0 0.47636,0.317574 0.816566,0.498992 0.340205,0.181418 0.695589,0.461181 0.869464,0.521669 0.173875,0.060488 0.56707,0.294896 0.725811,0.43096 0.158741,0.136064 0.446048,0.347795 0.604835,0.786299 0.158787,0.438504 0.302394,0.56707 0.302394,1.17945l-0.0148134 3.01672c0,0 -0.801478,-0.563229 -0.969683,-0.653984 -0.168205,-0.0907549 -0.616036,-0.340342 -0.786161,-0.404579 -0.170125,-0.0642371 -0.499083,-0.268424 -0.669163,-0.442299 -0.17008,-0.173875 -0.506536,-0.499129 -0.60104,-0.714609 -0.094504,-0.21548 -0.211685,-0.51792 -0.234363,-0.619968 -0.0226773,-0.102048 -0.0839426,-0.268424 -0.0839426,-0.510376 0,-0.241952 0.0400967,-3.08827 0.0400967,-3.08827z"/><path d="M3.80092 2.04333c0,0 0.55948,0.362928 0.786299,0.514125 0.226819,0.151197 0.907183,0.393195 1.23989,0.695589 0.332707,0.302394 0.937496,0.665277 1.13409,1.25502 0.196598,0.589747 0.224487,1.05102 0.224487,1.05102l-0.0430229 4.93693c0,0 -0.918156,0.574979 -1.64589,0.574979 -0.727731,0 -1.70308,-0.608995 -1.70308,-0.608995l0.00722382 -8.41867z"/><path d="M7.61779 0c0,0 0.754432,0.505347 1.11526,0.718587 0.360825,0.21324 1.00045,0.45917 1.23006,0.688823 0.229608,0.229653 0.555182,0.528893 0.65723,0.683885 0.102048,0.154992 0.204141,0.381811 0.249496,0.514125 0.0453546,0.132315 0.0663402,0.405311 0.0663402,0.405311l-0.0492865 4.21505c0,0 0.0357533,0.552256 -0.217537,0.869784 -0.253291,0.317528 -0.623717,0.710631 -0.820315,0.835402 -0.196598,0.124771 -0.578362,0.370518 -0.77496,0.461227 -0.196598,0.0907092 -0.570864,0.249496 -0.778755,0.381811 -0.20789,0.132315 -0.657733,0.442299 -0.657733,0.442299l-0.0197969 -10.2163z"/></svg>Tanya asisten</button>
+<div id="asisten" role="dialog" aria-label="Asisten KTM" hidden>
+  <div class="kepala"><div><strong>Asisten KTM</strong><span>Jawaban otomatis, bukan pengganti admin</span></div><button type="button" data-tutup>Tutup</button></div>
+  <div class="log" role="log" aria-live="polite" tabindex="0" aria-label="Percakapan"></div>
+  <div class="contoh" role="group" aria-label="Contoh pertanyaan"><button type="button">Apa syarat mendaftar?</button><button type="button">Bagaimana prosesnya?</button><button type="button">Jam buka kantor?</button><button type="button">Di mana alamatnya?</button></div>
+  <form><label for="pertanyaan">Pertanyaan Anda</label><div><input id="pertanyaan" maxlength="300" autocomplete="off" enterkeyhint="send"><button class="btn">Kirim</button></div></form>
+</div>
+
 <dialog id="player" aria-labelledby="ptitle">
   <div class="phead"><p id="ptitle"></p><button type="button" data-close>Tutup</button></div>
   <div class="frame"></div>
@@ -199,6 +207,6 @@ if (Date.now() < Date.parse('2027-01-11T00:00:00+07:00')) document.documentEleme
   <img alt="">
   <div class="lbar"><p aria-live="polite"></p><button type="button" data-step="-1">Sebelumnya</button><button type="button" data-step="1">Berikutnya</button><button type="button" data-close>Tutup</button></div>
 </dialog>
-<script src="script.js?v=37211a55"></script>
+<script src="script.js?v=fd655145"></script>
 </body>
 </html>
