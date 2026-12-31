@@ -33,8 +33,8 @@ document.addEventListener('keydown', (e) => {
 
 // Animasi muncul saat digulir. Tanpa JavaScript atau bila pengguna meminta gerak dikurangi, semua langsung tampil.
 if (!calm.matches) {
-  const groups = ['.videos .head > *', '.vgrid', '#fasilitas .head > *', '.gallery a', '.statement', '.prose p', '.facts div',
-    '.vision > div > *:not(ul)', '.vision li', '.adv h2', '.acc details', '.dest h2, .dest li', '.contact h2, .sentence, form .btn', 'address > div'];
+  const groups = ['.videos .head > *', '.vgrid', '#fasilitas .head > *', '.gallery a', '.statement', '.prose p', '.cols .facts div',
+    '.vision > div > *:not(ul)', '.vision li', '.adv h2', '.acc details', '.dest h2, .dest li', '#daftar h2', '.alur li', '.syarat p, .syarat label', '.legal > h2, .legal .facts div', '.contact h2, .sentence, .contact form .btn', 'address > div'];
   const seen = new IntersectionObserver((entries) => {
     entries.filter((e) => e.isIntersecting).forEach((e, i) => {
       e.target.style.transitionDelay = `${Math.min(i, 5) * 90}ms`;
@@ -202,6 +202,31 @@ form.addEventListener('submit', (e) => {
   const pesan = `Halo, saya ${d.get('nama').trim()}, ${d.get('peran')}. Saya ingin bertanya tentang ${d.get('hal')} untuk ${d.get('negara')}.`;
   window.open(`${form.action}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
 });
+
+// Daftar syarat: hitung yang dicentang, lalu susun pesan WhatsApp
+const syarat = $('.syarat');
+const kotak = $$('input', syarat);
+const hitung = () => {
+  const n = kotak.filter((k) => k.checked).length;
+  $('.hitung').textContent = n === 0 ? 'Belum ada yang dicentang' : n === kotak.length ? 'Semua sudah siap' : `${n} dari ${kotak.length} sudah siap`;
+};
+syarat.addEventListener('change', hitung);
+hitung();
+syarat.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const daftar = (ada) => kotak.filter((k) => k.checked === ada).map((k) => `- ${k.value}`).join('\n');
+  const bagian = ['Halo, saya ingin mendaftar sebagai calon pekerja migran.'];
+  if (daftar(true)) bagian.push(`Sudah ada:\n${daftar(true)}`);
+  if (daftar(false)) bagian.push(`Belum ada:\n${daftar(false)}`);
+  window.open(`${syarat.action}?text=${encodeURIComponent(bagian.join('\n\n'))}`, '_blank', 'noopener');
+});
+
+// Status jam layanan menurut waktu Jakarta
+const bagianWaktu = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map((b) => [b.type, b.value]));
+const tutupJam = { Sun: 0, Sat: 12 }[bagianWaktu.weekday] ?? 17;
+const sedangBuka = Number(bagianWaktu.hour) >= 9 && Number(bagianWaktu.hour) < tutupJam;
+$('.status').textContent = sedangBuka ? 'Sekarang jam layanan' : 'Sekarang di luar jam layanan';
+$('.status').classList.toggle('buka', sedangBuka);
 
 // Asisten KTM: menjawab pertanyaan umum dari daftar jawaban di bawah ini, tanpa mengirim data ke mana pun.
 // Kata kunci cukup awal katanya, misalnya "daftar" juga cocok dengan "mendaftar" dan "pendaftaran".
