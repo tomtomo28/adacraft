@@ -3,7 +3,7 @@
 # Aman dijalankan ulang. Situs lain tidak diubah; bila ada gangguan, pengaturan lama dikembalikan.
 set -euo pipefail
 
-VERSI=30185820aae97670dfea7e55db7241c14c44fd85
+VERSI=ce4996106e39cdbfebb2e2637ce3f2718a5eea4c
 ALAMAT=ktm.makuaria.tech
 WADAH=smartdemo-caddy-1
 CADDYFILE=/opt/makuaria-web/Caddyfile
